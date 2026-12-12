@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;background:#1d3b5c}
 <div id="app"></div>
 <script>
 (() => {
-  const SALT = '8bdec816663452aebf4041f0de918cfe', LIST = 'c58783756b3006cb8dfb', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), say = (t) => { $('[role=status]').textContent = t; };
+  const SALT = '1e03d9fbcf7d26922a5474f1dc318efa', LIST = 'e4a128af8173f4ebdebd', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), say = (t) => { $('[role=status]').textContent = t; };
   const hex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
   let key = null, list = null;
   const get = async (name) => { const r = await fetch('f/' + name); if (!r.ok) throw new Error('net'); const b = new Uint8Array(await r.arrayBuffer()); return S.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12)); };
