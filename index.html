@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Private page</title>
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
+<meta name="theme-color" content="#1d3b5c"><meta name="format-detection" content="telephone=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="data:,">
+<style id="gate-style">
+html,body{margin:0;height:100%;background:#1d3b5c}
+#gate{box-sizing:border-box;min-height:100vh;min-height:100dvh;display:grid;place-content:center;gap:18px;padding:24px;color:#fff;font:400 18px/28px -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:radial-gradient(90% 60% at 80% 0,#c99a66 0,transparent 70%),linear-gradient(170deg,#3d648f,#1d3b5c 55%,#0e2239)}
+#gate h1{margin:0;font-size:30px;line-height:38px;font-weight:600}#gate p{margin:0;max-width:21em}
+#gate input,#gate button{box-sizing:border-box;width:100%;min-height:56px;border-radius:16px;border:0;font:inherit;padding:0 18px}
+#gate input{background:#fff;color:#14202e}#gate button{background:#ffd9a6;color:#14202e;font-weight:600;cursor:pointer}#gate button[disabled]{opacity:.7}
+#gate :focus-visible{outline:3px solid #fff;outline-offset:3px}#gate .see{display:flex;align-items:center;gap:12px;min-height:48px}#gate .see input{width:24px;min-height:24px;height:24px;margin:0;accent-color:#ffd9a6}#gate form{display:grid;gap:12px;width:min(21em,calc(100vw - 48px))}#gate [role=status]{min-height:56px}
+</style></head>
+<body><div id="gate"><h1>Welcome</h1><p>This page is private. Please type the password you were given. This is a test copy.</p>
+<form><label for="pw" style="position:absolute;left:-999px">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Password"><label class="see"><input type="checkbox" id="see"> Show what I type</label><button>Open</button><p role="status"></p></form></div>
+<div id="app"></div>
+<script>
+(() => {
+  const SALT = '83b48c013da5d9579e12b3f4d786eeb4', LIST = '706f576b5378d7297dde', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), say = (t) => { $('[role=status]').textContent = t; };
+  const hex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+  let key = null, list = null;
+  const get = async (name) => { const r = await fetch('f/' + name); if (!r.ok) throw new Error('net'); const b = new Uint8Array(await r.arrayBuffer()); return S.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12)); };
+  // the phone remembers the key, never the password; the key cannot be read out again
+  const db = (f) => new Promise((ok) => { try { const o = indexedDB.open('gate', 1); o.onupgradeneeded = () => o.result.createObjectStore('k'); o.onerror = () => ok(null); o.onsuccess = () => { try { const t = o.result.transaction('k', 'readwrite'), q = f(t.objectStore('k')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => ok(null); } catch { ok(null); } }; } catch { ok(null); } });
+
+  // pictures and clips: decrypted when a page asks for them
+  const have = new Map(), wait = new Map(), NAME = /(?:media|assets)\/[^"'()\s?#]+/;
+  const sub = (t, k, u) => t.split('./' + k).join(u).split(k).join(u);
+  const key4 = (v) => { const m = typeof v === 'string' && !/^(blob|data):/.test(v) && NAME.exec(v); return m && list.files[m[0]] ? m[0] : null; };
+  const open = (k) => { if (have.has(k)) return Promise.resolve(have.get(k)); if (!wait.has(k)) wait.set(k, get(list.files[k][0]).then((b) => { const u = URL.createObjectURL(new Blob([b], { type: list.files[k][1] })); have.set(k, u); wait.delete(k); tidy(k); return u; }, (e) => { wait.delete(k); throw e; })); return wait.get(k); };
+  const clips = []; // a phone does not need more than four clips in its memory
+  const tidy = (k) => { if (!/^(video|audio)/.test(list.files[k][1])) return; clips.push(k); while (clips.length > 4) { const i = clips.findIndex((c) => { const u = have.get(c); return ![...document.querySelectorAll('video,audio,source')].some((e) => e.src === u || e.currentSrc === u); }); if (i < 0 || clips[i] === k) return; URL.revokeObjectURL(have.get(clips[i])); have.delete(clips[i]); clips.splice(i, 1); } };
+  const wants = new WeakMap();
+  const later = (el, at, k, put) => { const w = wants.get(el) || {}; w[at] = k; wants.set(el, w); open(k).then((u) => { if (wants.get(el)[at] === k) put(u); }).catch(() => {}); };
+  function shim() {
+    for (const [P, at] of [[HTMLImageElement, 'src'], [HTMLMediaElement, 'src'], [HTMLVideoElement, 'poster'], [HTMLSourceElement, 'src']]) {
+      const d = Object.getOwnPropertyDescriptor(P.prototype, at); if (!d) continue;
+      Object.defineProperty(P.prototype, at, { ...d, set(v) { const k = key4(String(v)), el = this, put = (u) => { d.set.call(el, u); if (P === HTMLSourceElement) el.parentNode?.load?.(); if (P === HTMLMediaElement && el.__play) { el.__play = 0; el.play().catch(() => {}); } }; if (!k) { const w = wants.get(el); if (w) w[at] = null; return d.set.call(el, v); } if (have.has(k)) return put(have.get(k)); later(el, at, k, put); } });
+    }
+    const A = Element.prototype, set = A.setAttribute; A.setAttribute = function (n, v) { if ((n === 'src' || n === 'poster') && key4(String(v))) { this[n] = v; return; } if (n === 'style' && key4(String(v))) return style(this, String(v)); return set.call(this, n, v); };
+    // a clip asked to play before it is here starts as soon as it is
+    const M = HTMLMediaElement.prototype, play = M.play; M.play = function () { if (!this.currentSrc && !this.getAttribute('src') && wants.get(this)?.src) { this.__play = 1; return Promise.resolve(); } return play.call(this); };
+    const pause = M.pause; M.pause = function () { this.__play = 0; return pause.call(this); };
+    const all = (t) => { let m, r = /(?:media|assets)\/[^"'()\s?#&]+/g, o = new Set(); while ((m = r.exec(t))) if (list.files[m[0]]) o.add(m[0]); return [...o]; };
+    const style = (el, t) => { const ks = all(t), swap = () => ks.reduce((x, k) => sub(x, k, have.get(k) || 'data:,'), t); set.call(el, 'style', swap()); if (!ks.every((k) => have.has(k))) Promise.all(ks.map(open)).then(() => { for (const p of swap().split(/;(?![^(]*\))/)) if (/blob:/.test(p)) { const i = p.indexOf(':'); el.style.setProperty(p.slice(0, i).trim(), p.slice(i + 1).trim()); } }).catch(() => {}); };
+    // markup written in one go: the addresses step aside, then come back as they are ready
+    const aside = (h) => String(h).replace(/\s(src|poster|style)=("[^"]*"|'[^']*')/g, (m, n, v) => (key4(v) ? ` data-wait-${n}=${v}` : m));
+    const bring = (root) => { for (const n of ['src', 'poster', 'style']) for (const el of root.querySelectorAll(`[data-wait-${n}]`)) { const v = el.getAttribute('data-wait-' + n); el.removeAttribute('data-wait-' + n); if (n === 'style') style(el, v); else { if (n === 'src' && el.hasAttribute('autoplay')) el.__play = 1; el[n] = v; } } };
+    for (const P of [Element.prototype, typeof ShadowRoot === 'undefined' ? {} : ShadowRoot.prototype]) { const d = Object.getOwnPropertyDescriptor(P, 'innerHTML'); if (d) Object.defineProperty(P, 'innerHTML', { ...d, set(v) { d.set.call(this, aside(v)); bring(this.content || this); } }); }
+    const ins = A.insertAdjacentHTML; A.insertAdjacentHTML = function (w, h) { ins.call(this, w, aside(h)); bring(this.parentNode || this); };
+    const C = CSSStyleDeclaration.prototype, sp = C.setProperty; C.setProperty = function (n, v, i) { const k = key4(v); if (!k) return sp.call(this, n, v, i); const go = () => sp.call(this, n, sub(v, k, have.get(k)), i); have.has(k) ? go() : open(k).then(go).catch(() => {}); };
+    for (const [n, css] of [['background', 'background'], ['backgroundImage', 'background-image'], ['maskImage', 'mask-image'], ['webkitMaskImage', '-webkit-mask-image']]) { const d = Object.getOwnPropertyDescriptor(C, n); try { Object.defineProperty(C, n, { configurable: true, get() { return this.getPropertyValue(css); }, set(v) { v ? this.setProperty(css, v) : this.removeProperty(css); } }); } catch { void d; } }
+  }
+  // once open, the page can stand on the home screen with its own name and picture; before that it says nothing about itself
+  function home(title, icon) { const a = document.createElement('meta'); a.name = 'apple-mobile-web-app-title'; a.content = title; document.head.append(a); if (!icon) return; const c = document.createElement('canvas'); c.width = c.height = 180; const i = new Image(); i.onload = () => { c.getContext('2d').drawImage(i, 0, 0, 180, 180); for (const rel of ['apple-touch-icon', 'icon']) { const l = document.createElement('link'); l.rel = rel; l.href = c.toDataURL('image/png'); document.head.append(l); } }; i.src = 'data:image/svg+xml,' + encodeURIComponent(icon); }
+  async function start() {
+    shim(); const T = new TextDecoder(); let css = T.decode(await get(list.css)); const ks = Object.keys(list.files).filter((k) => css.includes(k.replace('assets/', ''))); await Promise.all(ks.map(open)); for (const k of ks) css = sub(css, k, have.get(k));
+    const st = document.createElement('style'); st.textContent = css; document.head.append(st); home(list.title, list.icon); const js = await get(list.js); $('#gate').remove(); $('#gate-style').remove(); document.title = list.title;
+    const s = document.createElement('script'); s.src = URL.createObjectURL(new Blob([js], { type: 'text/javascript' })); document.body.append(s);
+    // the other pictures come quietly, one after the other, so later pages are there at once
+    s.onload = async () => { await new Promise((r) => setTimeout(r, 2500)); for (const [k, [, t]] of Object.entries(list.files)) if (/^image/.test(t) && !have.has(k)) await open(k).catch(() => {}); };
+  }
+  async function unlock(k) { key = k; list = JSON.parse(new TextDecoder().decode(await get(LIST))); }
+  $('#see').addEventListener('change', (e) => { $('#pw').type = e.target.checked ? 'text' : 'password'; $('#pw').focus(); });
+  const form = $('form'); form.addEventListener('submit', async (e) => {
+    e.preventDefault(); const v = $('#pw').value.trim(), b = $('button'); if (!v) return say('Type the password first.'); if (!S) return say('This page opens only over a secure address, one that starts with https.');
+    b.disabled = true; say('One moment.');
+    try { const base = await S.importKey('raw', new TextEncoder().encode(v.normalize('NFKC').toLowerCase().replace(/[\s\-_.,]+/g, ' ').trim()), 'PBKDF2', false, ['deriveKey']); const k = await S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: hex(SALT), iterations: ROUNDS }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); await unlock(k); await db((s) => s.put(k, SALT)); await start(); }
+    catch (x) { b.disabled = false; say(x.name === 'OperationError' ? 'That is not the one. Check the spelling of each word, and try again.' : 'The page did not load. Check your connection and try again.'); if (x.name === 'OperationError') $('#pw').select(); }
+  });
+  if (S) db((s) => s.get(SALT)).then(async (k) => { if (!k) return $('#pw').focus(); say('One moment.'); try { await unlock(k); await start(); } catch { say(''); } });
+})();
+</script></body></html>
