@@ -28,7 +28,7 @@ html,body{margin:0;min-height:100%;background:#0a1733;-webkit-text-size-adjust:1
 <div id="app"></div>
 <script>
 (() => {
-  const SALT = '5f07d350ef14e6f3afe60c34a1cbacd1', LIST = '7460d056c7133793e9c4', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), ask = $('#how').textContent, say = (t) => { $('#how').textContent = t || ask; }; // one line, one place: what to do, or what went wrong; never under the keyboard
+  const SALT = '19f62041371cf6fb5e93d90a636685e9', LIST = '2f36e6ec97ba5406dbdf', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), ask = $('#how').textContent, say = (t) => { $('#how').textContent = t || ask; }; // one line, one place: what to do, or what went wrong; never under the keyboard
   const hex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
   let key = null, list = null;
   const get = async (name) => { const r = await fetch('f/' + name); if (!r.ok) throw new Error('net'); const b = new Uint8Array(await r.arrayBuffer()); return S.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12)); };
@@ -87,7 +87,7 @@ html,body{margin:0;min-height:100%;background:#0a1733;-webkit-text-size-adjust:1
     e.preventDefault(); if (gate.classList.contains('is-off')) return location.reload(); const v = pw.value.trim(), b = $('.go'); if (!v) { pw.focus(); return say('Type the password first.'); } if (!S) return say('This page opens only over a secure address, one that starts with https.');
     b.disabled = true; b.textContent = 'One moment'; say('');
     try { const base = await S.importKey('raw', new TextEncoder().encode(v.normalize('NFKC').toLowerCase().replace(/[\s\-_.,]+/g, ' ').trim()), 'PBKDF2', false, ['deriveKey']); const k = await S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: hex(SALT), iterations: ROUNDS }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); await unlock(k); await db((s) => s.put(k, SALT)); await start(); }
-    catch (x) { b.disabled = false; b.textContent = 'Open'; const no = x.name === 'OperationError'; if (no) key = null; say(no ? 'That’s not the one yet. Check each word.' : 'The page didn’t load. Check your connection, and try again.'); pw.classList.toggle('is-wrong', no); if (no) { pw.focus(); pw.select(); } }
+    catch (x) { b.disabled = false; b.textContent = 'Open'; const no = x.name === 'OperationError'; if (no) key = null; say(no ? 'That’s not the one yet. Check each letter.' : 'The page didn’t load. Check your connection, and try again.'); pw.classList.toggle('is-wrong', no); if (no) { pw.focus(); pw.select(); } }
   });
   if (S) db((s) => s.get(SALT)).then(async (k) => { if (!k) return ready(); $('#gate').classList.add('is-known'); say('One moment.'); try { await unlock(k); await start(); } catch (x) { if (x.name === 'OperationError') { gate.classList.remove('is-known'); return say(''); } gate.classList.add('is-off'); $('.go').textContent = 'Try again'; say('The page didn’t load. Check your connection.'); } /* the phone knows him already: he never types it twice because a line broke */ });
 })();
