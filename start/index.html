@@ -1,8 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Welcome</title>
-<meta property="og:title" content="Welcome"><meta property="og:description" content="A private page.">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta property="og:title" content="A first look from Elay Ziv at Kendago"><meta property="og:description" content="Private. Open it with the password in your message."><meta name="twitter:card" content="summary"><meta name="description" content="Private. Open it with the password in your message.">
 <meta name="theme-color" content="#0b1c3c"><meta name="format-detection" content="telephone=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <style id="gate-style">
 html,body{margin:0;min-height:100%;background:#0a1733;-webkit-text-size-adjust:100%}
@@ -23,25 +22,22 @@ html,body{margin:0;min-height:100%;background:#0a1733;-webkit-text-size-adjust:1
 /* behind the right word the light stays, only the words change */
 @media (max-width:520px),(pointer:coarse) and (max-height:520px){#app #first,#app #first>div{background:none}}
 </style></head>
-<body><div id="wall"></div><div id="gate"><img class="leaf" src="icon.png" alt="" width="72" height="72"><h1>Welcome.</h1><p role="status" id="how">Type the password you were given.</p>
+<body><div id="wall"></div><div id="gate"><img class="leaf" src="icon.png" alt="" width="72" height="72"><h1>Welcome.</h1><p role="status" id="how">A first look from Elay Ziv at Kendago, for the people it was sent to. Type the password from your message. Capitals don't matter.</p>
 <form onsubmit="return false" novalidate><label for="pw" style="position:absolute;left:-999px">Password</label><div class="field"><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Password" aria-describedby="how"></div><button class="go">Open</button></form></div>
 <div id="app"></div>
 <script>
 if ('virtualKeyboard' in navigator) document.querySelector('meta[name=viewport]').content += ',interactive-widget=resizes-visual'; // Android only: the keyboard lies over the page, as on an iPhone. An iPhone does not know the word and complains
 (() => {
-  const SALT = '638465cc0c67e3e4222ecfa228706305', LIST = 'ed4439de1417383ed99f', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), ask = $('#how').textContent, say = (t) => { $('#how').textContent = t || ask; }; // one line, one place: what to do, or what went wrong; never under the keyboard
+  const SALT = 'c6547dbc869211887960e178f88ab0e6', LIST = '084b7df62cef197a4f2b', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), ask = $('#how').textContent, say = (t) => { $('#how').textContent = t || ask; }; // one line, one place: what to do, or what went wrong; never under the keyboard
   const hex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
   let key = null, list = null;
   const get = async (name) => { const r = await fetch('f/' + name); if (!r.ok) throw new Error('net'); const b = new Uint8Array(await r.arrayBuffer()); return S.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12)); };
   const unpack = async ([plain, packed]) => { if (!window.DecompressionStream) return get(plain); return new Response(new Blob([await get(packed)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
-  // the phone remembers the key, never the password; the key cannot be read out again
   const db = (f) => new Promise((ok) => { try { const o = indexedDB.open('gate', 1); o.onupgradeneeded = () => o.result.createObjectStore('k'); o.onerror = () => ok(null); o.onsuccess = () => { try { const t = o.result.transaction('k', 'readwrite'), q = f(t.objectStore('k')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => ok(null); } catch { ok(null); } }; } catch { ok(null); } });
-
-  // pictures and clips: decrypted when a page asks for them
   const have = new Map(), wait = new Map(), NAME = /(?:media|assets)\/[^"'()\s?#]+/;
   const sub = (t, k, u) => t.split('./' + k).join(u).split(k).join(u);
   const key4 = (v) => { const m = typeof v === 'string' && !/^(blob|data):/.test(v) && NAME.exec(v); return m && list.files[m[0]] ? m[0] : null; };
-  const open = (k) => { if (have.has(k)) return Promise.resolve(have.get(k)); if (!wait.has(k)) wait.set(k, get(list.files[k][0]).then((b) => { const u = URL.createObjectURL(new Blob([b], { type: list.files[k][1] })); have.set(k, u); wait.delete(k); tidy(k); return u; }, (e) => { wait.delete(k); throw e; })); return wait.get(k); };
+  const open = (k) => { if (have.has(k)) return Promise.resolve(have.get(k)); if (list.files[k][3]) { have.set(k, list.files[k][0]); return Promise.resolve(list.files[k][0]); } if (!wait.has(k)) wait.set(k, get(list.files[k][0]).then((b) => { const u = URL.createObjectURL(new Blob([b], { type: list.files[k][1] })); have.set(k, u); wait.delete(k); tidy(k); return u; }, (e) => { wait.delete(k); throw e; })); return wait.get(k); };
   const clips = []; // a phone does not need more than four clips in its memory
   const tidy = (k) => { if (!/^(video|audio)/.test(list.files[k][1])) return; clips.push(k); while (clips.length > 4) { const i = clips.findIndex((c) => { const u = have.get(c); return ![...document.querySelectorAll('video,audio,source')].some((e) => e.src === u || e.currentSrc === u); }); if (i < 0 || clips[i] === k) return; URL.revokeObjectURL(have.get(clips[i])); have.delete(clips[i]); clips.splice(i, 1); } };
   const wants = new WeakMap();
@@ -52,13 +48,10 @@ if ('virtualKeyboard' in navigator) document.querySelector('meta[name=viewport]'
       Object.defineProperty(P.prototype, at, { ...d, set(v) { const k = key4(String(v)), el = this, put = (u) => { d.set.call(el, u); if (P === HTMLSourceElement) el.parentNode?.load?.(); if (P === HTMLMediaElement && el.__play) { el.__play = 0; el.play().catch(() => el.dispatchEvent(new Event('pause'))); /* the phone said no: the page shows Play */ } }; if (!k) { const w = wants.get(el); if (w) w[at] = null; return d.set.call(el, v); } if (have.has(k)) return put(have.get(k)); later(el, at, k, put); } });
     }
     const A = Element.prototype, set = A.setAttribute; A.setAttribute = function (n, v) { if ((n === 'src' || n === 'poster') && key4(String(v))) { this[n] = v; return; } if (n === 'style' && key4(String(v))) return style(this, String(v)); return set.call(this, n, v); };
-    // a clip asked to play before it is here starts as soon as it is
-    // an iPhone lets a clip sound only when it was touched inside her tap; load() inside the tap opens it, the clip itself may come later
     const M = HTMLMediaElement.prototype, play = M.play; M.play = function () { if (!this.currentSrc && !this.getAttribute('src') && wants.get(this)?.src) { this.load(); this.__play = 1; return Promise.resolve(); } return play.call(this); };
     const pause = M.pause; M.pause = function () { this.__play = 0; return pause.call(this); };
     const all = (t) => { let m, r = /(?:media|assets)\/[^"'()\s?#&]+/g, o = new Set(); while ((m = r.exec(t))) if (list.files[m[0]]) o.add(m[0]); return [...o]; };
     const style = (el, t) => { const ks = all(t), swap = () => ks.reduce((x, k) => sub(x, k, have.get(k) || 'data:,'), t); set.call(el, 'style', swap()); if (!ks.every((k) => have.has(k))) Promise.all(ks.map(open)).then(() => { for (const p of swap().split(/;(?![^(]*\))/)) if (/blob:/.test(p)) { const i = p.indexOf(':'); el.style.setProperty(p.slice(0, i).trim(), p.slice(i + 1).trim()); } }).catch(() => {}); };
-    // markup written in one go: the addresses step aside, then come back as they are ready
     const aside = (h) => String(h).replace(/\s(src|poster|style)=("[^"]*"|'[^']*')/g, (m, n, v) => (key4(v) ? ` data-wait-${n}=${v}` : m));
     const bring = (root) => { for (const n of ['src', 'poster', 'style']) for (const el of root.querySelectorAll(`[data-wait-${n}]`)) { const v = el.getAttribute('data-wait-' + n); el.removeAttribute('data-wait-' + n); if (n === 'style') style(el, v); else { if (n === 'src' && el.hasAttribute('autoplay')) el.__play = 1; el[n] = v; } } };
     for (const P of [Element.prototype, typeof ShadowRoot === 'undefined' ? {} : ShadowRoot.prototype]) { const d = Object.getOwnPropertyDescriptor(P, 'innerHTML'); if (d) Object.defineProperty(P, 'innerHTML', { ...d, set(v) { d.set.call(this, aside(v)); bring(this.content || this); } }); }
@@ -66,21 +59,18 @@ if ('virtualKeyboard' in navigator) document.querySelector('meta[name=viewport]'
     const C = CSSStyleDeclaration.prototype, sp = C.setProperty; C.setProperty = function (n, v, i) { const k = key4(v); if (!k) return sp.call(this, n, v, i); const go = () => sp.call(this, n, sub(v, k, have.get(k)), i); have.has(k) ? go() : open(k).then(go).catch(() => {}); };
     for (const [n, css] of [['background', 'background'], ['backgroundImage', 'background-image'], ['maskImage', 'mask-image'], ['webkitMaskImage', '-webkit-mask-image']]) { const d = Object.getOwnPropertyDescriptor(C, n); try { Object.defineProperty(C, n, { configurable: true, get() { return this.getPropertyValue(css); }, set(v) { v ? this.setProperty(css, v) : this.removeProperty(css); } }); } catch { void d; } }
   }
-  // once open, the page can stand on the home screen with its own name; before that it says nothing about itself (the picture is a leaf, without a word)
   function home(title) { const a = document.createElement('meta'); a.name = 'apple-mobile-web-app-title'; a.content = title; document.head.append(a); }
   async function start() {
-    // open: the first page of the app stands at once, the rest comes behind it
     shim(); window.__file = (k) => (list.files[k] ? open(k) : Promise.reject(new Error('no such file'))); // a page can ask for a sealed file that is not a picture or a clip, such as a PDF
+    for (const code of list.head || []) { const h = document.createElement('script'); h.textContent = code; document.head.append(h); }
     $('#gate').hidden = true; $('#app').innerHTML = list.first; const wide = innerWidth > 520 && $('#first>div'); if (wide) wide.style.transform = `scale(${Math.min(1, (innerHeight - 48) / 868)})`; const slow = setTimeout(() => { const p = $('#first p'); if (p) { p.textContent = 'Slow connection. It’s on its way.'; p.className = 'on'; } }, 7000);
     const T = new TextDecoder(), coming = unpack(list.js); coming.catch(() => {}); let css; try { css = T.decode(await unpack(list.css)); await coming; } catch (e) { clearTimeout(slow); $('#app').innerHTML = ''; $('#gate').hidden = false; throw e; } const ks = Object.keys(list.files).filter((k) => css.includes(k.replace('assets/', ''))); await Promise.all(ks.map(open)); for (const k of ks) css = sub(css, k, have.get(k));
     const st = document.createElement('style'); st.textContent = css; document.head.append(st); home(list.title); const js = await coming; clearTimeout(slow); $('#gate').remove(); $('#gate-style').remove(); document.title = list.title;
     const run = (b) => { const x = document.createElement('script'); x.src = URL.createObjectURL(new Blob([b], { type: 'text/javascript' })); document.body.append(x); }; window.__later = (failed) => unpack(list.later).then(run, () => failed?.());
     const s = document.createElement('script'); s.src = URL.createObjectURL(new Blob([js], { type: 'text/javascript' })); document.body.append(s); s.addEventListener('load', () => $('#wall').remove());
-    // the other pictures come quietly, one after the other, so later pages are there at once
     s.onload = async () => { for (const k of list.soon || []) await open(k).catch(() => {}); await new Promise((r) => setTimeout(r, 1500)); for (const [k, [, t]] of Object.entries(list.files)) if (/^image/.test(t) && !have.has(k)) await open(k).catch(() => {}); };
   }
   async function unlock(k) { key = k; list = JSON.parse(new TextDecoder().decode(await get(LIST))); }
-  // the eye: what she types can be seen; the keyboard stays open
   const pw = $('#pw'), gate = $('#gate'), eye = document.createElement('button'); eye.type = 'button'; eye.className = 'eye'; eye.setAttribute('aria-label', 'Show what I type'); eye.setAttribute('aria-pressed', 'false'); eye.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="no" d="M4 20 20 4"/></svg>';
   $('form').append(eye); /* after the gold one: that is the first button for a finger, a key and a voice */ eye.addEventListener('pointerdown', (e) => e.preventDefault()); eye.addEventListener('click', () => { const on = pw.type === 'password', at = pw.value.length; pw.type = on ? 'text' : 'password'; eye.setAttribute('aria-pressed', on); if (document.activeElement === pw) pw.setSelectionRange(at, at); });
   pw.addEventListener('focus', () => gate.classList.add('is-typing')); gate.addEventListener('focusout', () => setTimeout(() => { if (!gate.contains(document.activeElement)) gate.classList.remove('is-typing'); }, 120)); pw.addEventListener('input', () => { pw.classList.remove('is-wrong'); if (!key) say(''); });
