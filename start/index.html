@@ -28,7 +28,7 @@ html,body{margin:0;min-height:100%;background:#0a1733;-webkit-text-size-adjust:1
 <script>
 if ('virtualKeyboard' in navigator) document.querySelector('meta[name=viewport]').content += ',interactive-widget=resizes-visual'; // Android only: the keyboard lies over the page, as on an iPhone. An iPhone does not know the word and complains
 (() => {
-  const SALT = '2fc2777b63d57ee6bfbdcf6a1cdba869', LIST = '062070000bc6fe7d1e8d', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), ask = $('#how').textContent, say = (t) => { $('#how').textContent = t || ask; }; // one line, one place: what to do, or what went wrong; never under the keyboard
+  const SALT = '2fc2777b63d57ee6bfbdcf6a1cdba869', LIST = 'becebf0cd9dac2e29188', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), ask = $('#how').textContent, say = (t) => { $('#how').textContent = t || ask; }; // one line, one place: what to do, or what went wrong; never under the keyboard
   const hex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
   let key = null, list = null;
   const get = async (name) => { const r = await fetch('f/' + name); if (!r.ok) throw new Error('net'); const b = new Uint8Array(await r.arrayBuffer()); return S.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12)); };
