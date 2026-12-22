@@ -28,7 +28,7 @@ html,body{margin:0;min-height:100%;background:#0a1733;-webkit-text-size-adjust:1
 <script>
 if ('virtualKeyboard' in navigator) document.querySelector('meta[name=viewport]').content += ',interactive-widget=resizes-visual'; // Android only: the keyboard lies over the page, as on an iPhone. An iPhone does not know the word and complains
 (() => {
-  const SALT = '2fc2777b63d57ee6bfbdcf6a1cdba869', LIST = 'becebf0cd9dac2e29188', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), ask = $('#how').textContent, say = (t) => { $('#how').textContent = t || ask; }; // one line, one place: what to do, or what went wrong; never under the keyboard
+  const SALT = '8d5d956c0bdc74f92afa1374d209b481', LIST = 'c8b666075f76ef38dfce', ROUNDS = 1000000, S = window.crypto && crypto.subtle, $ = (q) => document.querySelector(q), ask = $('#how').textContent, say = (t) => { $('#how').textContent = t || ask; }; // one line, one place: what to do, or what went wrong; never under the keyboard
   const hex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
   let key = null, list = null;
   const get = async (name) => { const r = await fetch('f/' + name); if (!r.ok) throw new Error('net'); const b = new Uint8Array(await r.arrayBuffer()); return S.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12)); };
@@ -48,13 +48,13 @@ if ('virtualKeyboard' in navigator) document.querySelector('meta[name=viewport]'
   function shim() {
     for (const [P, at] of [[HTMLImageElement, 'src'], [HTMLMediaElement, 'src'], [HTMLVideoElement, 'poster'], [HTMLSourceElement, 'src']]) {
       const d = Object.getOwnPropertyDescriptor(P.prototype, at); if (!d) continue;
-      Object.defineProperty(P.prototype, at, { ...d, set(v) { const k = key4(String(v)), el = this, put = (u) => { d.set.call(el, u); if (P === HTMLSourceElement) el.parentNode?.load?.(); if (P === HTMLMediaElement && el.__play) { el.__play = 0; el.play().catch(() => el.dispatchEvent(new Event('pause'))); /* the phone said no: the page shows Play */ } }; if (!k) { const w = wants.get(el); if (w) w[at] = null; return d.set.call(el, v); } if (have.has(k)) return put(have.get(k)); later(el, at, k, put); } });
+      Object.defineProperty(P.prototype, at, { ...d, set(v) { const k = key4(String(v)), el = this, put = (u) => { d.set.call(el, u); if (P === HTMLSourceElement) el.parentNode?.load?.(); if (P === HTMLMediaElement && el.__play) { el.__play = 0; const asked = el.__asked; el.__asked = null; el.play().then(() => asked?.ok(), (e) => (asked ? asked.no(e) : el.dispatchEvent(new Event('pause')))); /* the phone said no: whoever asked hears it, and the page shows Play */ } }; if (!k) { const w = wants.get(el); if (w) w[at] = null; return d.set.call(el, v); } if (have.has(k)) return put(have.get(k)); later(el, at, k, put); } });
     }
     const A = Element.prototype, set = A.setAttribute; A.setAttribute = function (n, v) { if ((n === 'src' || n === 'poster') && key4(String(v))) { this[n] = v; return; } if (n === 'style' && key4(String(v))) return style(this, String(v)); return set.call(this, n, v); };
     // a clip asked to play before it is here starts as soon as it is
     // an iPhone lets a clip sound only when it was touched inside her tap; load() inside the tap opens it, the clip itself may come later
-    const M = HTMLMediaElement.prototype, play = M.play; M.play = function () { if (!this.currentSrc && !this.getAttribute('src') && wants.get(this)?.src) { this.load(); this.__play = 1; return Promise.resolve(); } return play.call(this); };
-    const pause = M.pause; M.pause = function () { this.__play = 0; return pause.call(this); };
+    const M = HTMLMediaElement.prototype, play = M.play; M.play = function () { if (!this.currentSrc && !this.getAttribute('src') && wants.get(this)?.src) { this.load(); this.__play = 1; return new Promise((ok, no) => (this.__asked = { ok, no })); } return play.call(this); };
+    const pause = M.pause; M.pause = function () { this.__play = 0; this.__asked?.no(new DOMException('paused before it came', 'AbortError')); this.__asked = null; return pause.call(this); };
     const all = (t) => { let m, r = /(?:media|assets)\/[^"'()\s?#&]+/g, o = new Set(); while ((m = r.exec(t))) if (list.files[m[0]]) o.add(m[0]); return [...o]; };
     const style = (el, t) => { const ks = all(t), swap = () => ks.reduce((x, k) => sub(x, k, have.get(k) || 'data:,'), t); set.call(el, 'style', swap()); if (!ks.every((k) => have.has(k))) Promise.all(ks.map(open)).then(() => { for (const p of swap().split(/;(?![^(]*\))/)) if (/blob:/.test(p)) { const i = p.indexOf(':'); el.style.setProperty(p.slice(0, i).trim(), p.slice(i + 1).trim()); } }).catch(() => {}); };
     // markup written in one go: the addresses step aside, then come back as they are ready
